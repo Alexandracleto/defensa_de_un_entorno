@@ -1,41 +1,47 @@
-# Matriz de validación y trazabilidad
+# Matriz final de validación y trazabilidad
 
-## Estado de las referencias VULN
+## Resultado de la validación
 
-`VULN-01` a `VULN-04` se conservan como IDs solicitados de **escenarios de evaluación hipotéticos**, no como vulnerabilidades confirmadas. La Fase 1 vigente contiene únicamente emisores sintéticos; no hay DVWA, SSH vulnerable ni ejecución de ataques. Por ello, las alertas siguientes no acreditan explotación real.
+El motor y los endpoints se probaron localmente con seis pruebas unitarias. Los perfiles de fuentes sintéticas fueron reproducidos en memoria y generaron las cuatro alertas previstas; el caso base no generó alerta. La validación no incluyó despliegue Docker, sockets Syslog reales ni logs de sistemas productivos. Los IDs VULN son referencias de cobertura y los casos SIM son los eventos usados en las pruebas.
 
-## Matriz
+| ID de referencia | Caso | Técnica MITRE ATT&CK (clasificación) | Fuente/canal probado | ID de regla | Alerta observada en prueba | Playbook | Estado final de prueba |
+|---|---|---|---|---|---|---|---|
+| VULN-01 / SIM-01 | Ráfaga de cinco registros SSH fallidos | T1110.001 — Brute Force | Perfil `auth` / canal `auth`; registros del emisor en memoria | RULE-01-ssh-bruteforce | `Múltiples fallos de autenticación SSH` | PB-01 | PASS unitario: alerta al alcanzar 5 eventos/60 s; detección Docker pendiente. |
+| VULN-02 / SIM-02 | Firma SQLi en registro web | T1190 — Exploit Public-Facing Application | Perfil `web` / canal `web`; test client Flask | RULE-02-sqli-web | `Firma de inyección SQL en telemetría web` | PB-02 | PASS unitario/endpoint: alerta con metadatos sanitizados; no acredita explotación. |
+| VULN-03 / SIM-03 | Firma de shell en registro web | T1059.004 — Unix Shell | Perfil `web` / canal `web`; motor en memoria | RULE-03-cmd-injection | `Firma de inyección de comandos en telemetría web` | PB-03 | PASS unitario: alerta por firma textual; no se ejecutó shell. |
+| VULN-04 / SIM-04 | Firma sudo + comando en registro host | T1548.003 — Sudo and Sudo Caching | Perfil `auth` / canal `host`; motor en memoria | RULE-04-sudo-privesc | `Firma de comando sudo privilegiado` | PB-04 | PASS unitario: alerta por firma textual; no hubo escalada. |
+| BASE-01 | Mensajes base de salud | No aplica | Perfil `baseline` | Ninguna | Sin alerta | No aplica | PASS unitario: ningún mensaje base activa una regla. |
 
-| ID Hallazgo (referencia) | Técnica MITRE ATT&CK (referencia) | Fuente de log prevista | ID Regla SIEM | Alerta generada por el motor | Playbook asociado | Estado |
-|---|---|---|---|---|---|---|
-| VULN-01 — Fallos SSH repetidos (no confirmado) | T1110.001 — Brute Force | Syslog de autenticación/sshd; demo sintética de `auth-log-source` | RULE-01-ssh-bruteforce | `Múltiples fallos de autenticación SSH` | PB-01 — Fuerza bruta SSH | Regla implementada; correlación end-to-end pendiente. Demo sintética solamente. |
-| VULN-02 — Firma SQLi web (no confirmado) | T1190 — Exploit Public-Facing Application | Apache/request sanitizado por `/ingest`; demo sintética de `web-log-source` | RULE-02-sqli-web | `Firma de inyección SQL en telemetría web` | PB-02 — Indicador SQLi web | Regla implementada; no existe DVWA ni prueba de extracción. |
-| VULN-03 — Firma de comando en log web (no confirmado) | T1059.004 — Unix Shell | Apache/request sanitizado por `/ingest`; demo sintética de `web-log-source` | RULE-03-cmd-injection | `Firma de inyección de comandos en telemetría web` | PB-03 — Indicador de command injection | Regla implementada; no se ejecuta shell ni reverse shell. |
-| VULN-04 — Registro sudo de riesgo (no confirmado) | T1548.003 — Sudo and Sudo Caching | Syslog/audit `sudo`; demo sintética de `auth-log-source` | RULE-04-sudo-privesc | `Firma de comando sudo privilegiado` | PB-04 — Uso de sudo de riesgo | Regla implementada; no hay sudoers vulnerable ni escalada. |
+ATT&CK identifica el contexto al que se asocia una regla; no demuestra que la técnica haya ocurrido. Las IPs `172.28.0.10`, `.20` y `.30` son valores de escenario en los mensajes.
 
-## Re-ejecución segura de validaciones
+## Re-ejecución aceptada
 
-La re-ejecución admitida en este repositorio es la reproducción de registros sintéticos que los emisores generan automáticamente. No se repiten ataques. Después de desplegar Docker, comprobar el dashboard/API y registrar el resultado observado. Los casos se deben rotular `SINTÉTICO`.
+La validación reproducible es la ejecución de pruebas unitarias o el reinicio de los emisores para regenerar eventos sintéticos. No se repiten ataques. Comandos de demostración disponibles en el directorio de infraestructura:
 
-| Caso | Entrada sintética | Resultado esperado | Resultado observado |
-|---|---|---|---|
-| SIM-01 / RULE-01 | Cinco líneas de autenticación fallida en la misma ventana y origen simulado | Una alerta por origen tras alcanzar el umbral | Pendiente de ejecución Docker |
-| SIM-02 / RULE-02 | Marcador web con firma de SQLi | Alerta `RULE-02-sqli-web` | Pendiente de ejecución Docker |
-| SIM-03 / RULE-03 | Marcador web con firma de shell | Alerta `RULE-03-cmd-injection` | Pendiente de ejecución Docker |
-| SIM-04 / RULE-04 | Marcador sintético `sudo` + comando de revisión | Alerta `RULE-04-sudo-privesc` | Pendiente de ejecución Docker |
-| BASE-01 | Evento de salud benigno | Sin alerta | Pendiente de ejecución Docker |
+```bash
+python -m unittest discover -s 01-entorno-lab/infraestructura/siem-collector -p "test_*.py" -v
+```
 
-## MTTD y falsos positivos
+La validación del runtime Docker requiere Linux/WSL2, autorización vigente y el procedimiento de [despliegue](../../01-entorno-lab/despliegue.md).
 
-No se han medido MTTD ni falsos positivos end-to-end: Docker no está disponible en el entorno donde se preparó esta documentación y no se han conectado registros reales. No se inventan cifras ni falsos positivos “encontrados”.
+## Métricas
 
-Medir MTTD en una ejecución aprobada como `hora_de_alerta - hora_del_evento_en_origen`, conservando timestamps UTC y usando el mismo reloj sincronizado. Reportar cada regla por separado, con número de muestras, mediana y percentil 95. Para el prototipo, una medición solo del proceso de clasificación en memoria no representa latencia de transporte ni MTTD de producción.
+| Métrica | Resultado validado | Alcance / interpretación |
+|---|---|---|
+| Pruebas unitarias | 6/6 PASS | Motor y endpoints Flask en proceso local. |
+| Detecciones en perfiles sintéticos | 4/4 reglas producen alerta | Replay de perfiles por función; no es tráfico real ni prueba de red Docker. |
+| Evento base | 0 alertas en los mensajes de baseline probados | Verificación de no coincidencia para estos casos; no estima tasa de FP operacional. |
+| MTTD end-to-end | N/D | No hay timestamps sincronizados de evento y alerta desde un despliegue Docker. |
+| MTTR | N/D | No ocurrió incidente ni recuperación real; el botón de demo solo cambia estado en memoria. |
+| Falsos positivos operacionales | N/D | No se usaron logs benignos reales ni una muestra representativa. |
 
-| Regla | MTTD medido | Falsos positivos observados | Afinado aplicado y evidencia |
-|---|---|---|---|
-| RULE-01 | No medido | No medidos | Agrupación por IP; 5 eventos/60 s para reducir alertas por errores aislados. |
-| RULE-02 | No medido | No medidos | Canal web y firmas simples; revisar contexto antes de crear excepciones. |
-| RULE-03 | No medido | No medidos | Canal web y patrones limitados; no interpretar coincidencia como ejecución. |
-| RULE-04 | No medido | No medidos | Correlación `sudo` + comando; revisar tareas administrativas legítimas. |
+## Afinado de reglas
 
-Al probar y ajustar, registrar versión previa/nueva, muestra benigna que produjo ruido, cambio específico, revisión y resultado posterior. No declarar “Afinado” hasta guardar evidencia.
+| Regla | Ajuste incorporado | Evidencia y limitación |
+|---|---|---|
+| RULE-01 | Agrupación por IP de origen; cinco fallos en 60 segundos y supresión repetida durante la ventana. | Prueba unitaria confirma el umbral. NAT, fallos legítimos y ataques distribuidos requieren datos reales para afinar. |
+| RULE-02 | Búsqueda limitada al canal web y patrones definidos en `rules.json`. | Test client confirma alerta y evita almacenar el texto completo. La firma no prueba ejecución; falta medir falsos positivos. |
+| RULE-03 | Búsqueda limitada al canal web y coincidencia de patrones shell. | Perfil sintético confirma alerta; contenido citado y pruebas QA pueden coincidir. |
+| RULE-04 | Regla requiere `sudo` junto con comando de revisión y solo evalúa canal host/auth. | Perfil sintético confirma alerta; tareas administrativas legítimas requieren revisión contextual. |
+
+No se declara una tasa de falsos positivos ni un afinado con tráfico operativo. El ajuste de reglas se considera validado solo para los casos unitarios descritos.

@@ -1,54 +1,42 @@
-# Matriz de análisis y tratamiento de riesgos
+# Matriz final de análisis y tratamiento de riesgos
 
-**Método:** análisis cualitativo semicuantitativo (P × I), versión inicial 1.0  
-**Propietario GRC:** Lanza Rodríguez Irving  
-**Fecha de evaluación:** 14 dic 2026  
-**Estado:** estimación académica de escenarios, no evaluación técnica independiente.
+**Proyecto:** Evaluación y defensa de un entorno de laboratorio autorizado  
+**Método:** análisis semicuantitativo `P × I`, escala 1–5  
+**Responsable GRC:** Lanza Rodríguez Irving  
+**Fecha de revisión:** 14 dic 2026  
+**Base de evaluación:** escenarios académicos y arquitectura objetivo; sin inferir exposición de activos reales.
 
-## Alcance e interpretación
+## Escala y criterios
 
-La topología desplegable vigente contiene emisores sintéticos `.10`, `.20`, `.30` y colector `.40`; no contiene DVWA, SSH, sudoers vulnerables ni pruebas de explotación. En consecuencia, `VULN-01` a `VULN-04` son **escenarios hipotéticos solicitados**, no vulnerabilidades verificadas. Los riesgos de la tabla evalúan qué ocurriría si esas condiciones existieran en un activo autorizado. No describen el estado real de un servidor.
+**Probabilidad (P):** 1 rara, 2 improbable, 3 posible, 4 probable, 5 casi cierta en el horizonte de análisis.  
+**Impacto (I):** 1 insignificante, 2 menor, 3 significativo, 4 mayor, 5 crítico para confidencialidad, integridad, disponibilidad, cumplimiento u operación.  
+**Nivel:** 1–4 bajo; 5–9 moderado; 10–16 alto; 17–25 crítico.
 
-Las puntuaciones de riesgo residual son **objetivos estimados posteriores a controles**, condicionados a que se implementen y prueben. Hasta esa verificación, no se declara reducción del riesgo: el riesgo real queda **no determinado** y no debe cerrarse por la sola existencia de documentación o reglas.
-
-## Escala
-
-**Probabilidad (P), 1–5:** 1 rara; 2 improbable; 3 posible; 4 probable; 5 casi cierta en el horizonte de evaluación definido por el dueño.  
-**Impacto (I), 1–5:** 1 insignificante; 2 menor; 3 significativo; 4 mayor; 5 crítico para confidencialidad, integridad, disponibilidad, cumplimiento o seguridad.  
-**Riesgo = P × I:** 1–4 bajo; 5–9 moderado; 10–16 alto; 17–25 crítico.
-
-Impacto puede elevarse por datos regulados, servicio esencial, privilegios o propagación. La organización debe aprobar apetito y horizonte antes de aceptar riesgos.
+El riesgo inherente puntúa cada escenario antes de los controles propuestos. El riesgo residual mostrado es el **objetivo estimado después de la implantación y verificación** de controles, no una reducción medida. Mientras no se valide un control preventivo en un activo autorizado, el riesgo residual operativo permanece **sin determinar**. Las reglas de detección por sí solas no eliminan la vulnerabilidad.
 
 ## Registro
 
-| ID / referencia | Activo / amenaza / vulnerabilidad (escenario) | Riesgo inherente P×I | Control aplicado o diseñado (Fase 2 / Fase 3) | Tratamiento | Riesgo residual objetivo P×I (estimado) | Responsable / estado verificable |
+| ID / referencia | Activo y escenario de riesgo | Inherente P×I | Controles de Fase 2 y Fase 3 | Tratamiento | Residual objetivo P×I | Estado de control |
 |---|---|---:|---|---|---:|---|
-| R-01 / VULN-01 no confirmado | Servicio SSH hipotético; automatización de intentos de autenticación ante contraseña débil o ausencia de MFA; posible acceso no autorizado y abuso de cuenta. | 4×4 = **16 Alto**. Acceso remoto amplía exposición; impacto depende del privilegio de la cuenta. | F2: RULE-01, umbral agrupado de 5 fallos/60 s; PB-01. F3: P-01, MFA/llaves SSH individuales, mínimo privilegio, revisión de cuentas y limitación de acceso por red. El laboratorio actual no tiene SSH. | Mitigar | 2×4 = **8 Moderado** si MFA/llaves, restricción y alertas se verifican. | Christopher (escenario), Cleto (detección), Lanza (aceptación). En diseño; no probado end-to-end. |
-| R-02 / VULN-02 no confirmado | Aplicación web hipotética; entrada no validada y consulta SQL insegura; divulgación o alteración de información. | 4×5 = **20 Crítico**. Una aplicación expuesta puede afectar datos y operaciones. | F2: RULE-02 detecta firmas en logs y PB-02. F3: P-02/P-04, consultas parametrizadas, validación, cuenta DB de mínimo privilegio y WAF en arquitectura objetivo. No hay DVWA ni aplicación en el Compose vigente. | Mitigar | 2×5 = **10 Alto** después de corrección y pruebas independientes; requiere dueño de datos. | Christopher (escenario), Cleto (regla), Lanza (riesgo). No confirmado; controles de aplicación objetivo, no desplegados. |
-| R-03 / VULN-03 no confirmado | Aplicación web hipotética; entrada alcanza una invocación de shell o proceso privilegiado; impacto en el servicio y posible movimiento posterior. | 3×5 = **15 Alto**. Probabilidad posible; impacto crítico si el proceso tiene privilegios o egreso. | F2: RULE-03 y PB-03 como detección de indicador. F3: P-04, evitar shell, APIs seguras, allowlist, cuenta no privilegiada, segmentación y egreso restrictivo. No hay shell ni servicio web vulnerable en el laboratorio. | Mitigar | 1×5 = **5 Moderado** solo tras revisar código/configuración y validar aislamiento. | Christopher (escenario), Cleto (detección), Lanza (riesgo). Solo firma sintética; no se ejecutó comando. |
-| R-04 / VULN-04 no confirmado | Host Linux hipotético; regla sudo demasiado amplia o comando privilegiado innecesario; modificación del sistema o acceso administrativo. | 4×5 = **20 Crítico**. El abuso de un permiso excesivo puede comprometer el host. | F2: RULE-04 y PB-04; registro de sudo previsto. F3: P-01/P-02, eliminar NOPASSWD innecesario, autorización temporal, revisión de sudoers y auditoría. La imagen actual no incluye sudo ni host objetivo. | Mitigar | 2×4 = **8 Moderado** después de revisar permisos efectivos y probar recuperación de acceso. | Lanza (GRC), Ramirez (playbook), dueño del host pendiente. No confirmado; sin escalada real. |
-| R-05 / fuga de datos | Repositorio, logs o evidencia; exposición accidental de credenciales, cookies, datos personales o información institucional. | 3×5 = **15 Alto**. El versionado puede propagar la exposición; impacto regulatorio/reputacional potencial. | F2: alertas almacenan metadatos y no el mensaje completo; `.gitignore`, endpoint limitado y sanitización documentada. F3: P-03/P-04, mínimo dato, control de acceso, revisión previa a publicación y procedimiento de incidente. | Mitigar | 1×4 = **4 Bajo** si sanitización, acceso y revisión se prueban; los secrets nunca se consideran mitigados por `.gitignore` solamente. | Ramirez (logs/reportes), Lanza (riesgo). Revisión continua pendiente. |
-| R-06 / movimiento lateral | Contenedor o activo inicial hipotéticamente comprometido; red plana, permisos excesivos o credenciales reutilizadas permiten alcanzar otros segmentos. | 3×5 = **15 Alto**. El impacto crece con alcance y conectividad. | F2: Compose con `internal: true`, un único puerto dashboard en loopback y servicios separados; requiere verificar configuración en runtime. F3: Zero Trust, microsegmentación por flujo, identidad fuerte, PEP y monitoreo continuo. | Mitigar | 1×4 = **4 Bajo** tras probar denegación de flujos y ausencia de rutas externas; hoy no verificado con Docker. | Cleto (arquitectura), Lanza (GRC). Compose estático revisado; despliegue no ejecutado. |
+| R-01 / VULN-01 | Servicio SSH hipotético; autenticaciones repetidas ante contraseña débil o falta de MFA; acceso no autorizado a una cuenta. | 4×4 = **16 Alto** | F2 RULE-01 (5 fallos/60 s), PB-01. F3 P-01: MFA/llaves individuales, sin password auth tras validar recuperación, bastión y mínimo privilegio. | Mitigar | 2×3 = **6 Moderado** | Detección PASS unitario; preventivos son objetivo. No hay SSH en el Compose vigente. |
+| R-02 / VULN-02 | Aplicación web hipotética; entrada no validada alcanza consulta SQL insegura y puede afectar datos. | 4×5 = **20 Crítico** | F2 RULE-02, PB-02. F3 P-02/P-04: consultas parametrizadas, validación, cuenta DB limitada y WAF/proxy en arquitectura objetivo. | Mitigar | 2×4 = **8 Moderado** | Detección PASS unitario; no hay aplicación, base de datos ni WAF desplegados. |
+| R-03 / VULN-03 | Aplicación web hipotética; entrada no confiable alcanza una invocación de shell y afecta servicio/datos. | 3×5 = **15 Alto** | F2 RULE-03, PB-03. F3 P-04: evitar shell, usar APIs seguras/allowlists, identidad de servicio sin privilegios y egreso mínimo. | Mitigar | 1×4 = **4 Bajo** | Detección PASS unitario; no se ejecutó shell ni existe objetivo web vulnerable. |
+| R-04 / VULN-04 | Host Linux hipotético; privilegios sudo amplios permiten administración no autorizada. | 4×5 = **20 Crítico** | F2 RULE-04, PB-04. F3 P-01/P-02: revisar sudoers, retirar NOPASSWD innecesario, privilegios temporales y auditoría. | Mitigar | 2×4 = **8 Moderado** | Detección PASS unitario; no hay host sudoers para inspeccionar. |
+| R-05 / fuga de datos | Repositorio, logs o evidencia exponen credenciales, cookies o información institucional. | 3×5 = **15 Alto** | F2 minimiza metadatos de alerta y excluye secretos por `.gitignore`; P-03/P-04: sanitización, clasificación, mínimo dato, acceso y revisión antes de publicar. | Mitigar | 1×3 = **3 Bajo** | Diseño documentado; revisión de datos reales no realizada. `.gitignore` no revoca secretos ya filtrados. |
+| R-06 / movimiento lateral | Compromiso hipotético de un servicio y propagación por red plana o permisos compartidos. | 3×5 = **15 Alto** | F2 Compose `internal: true`, servicios segmentados, puerto dashboard loopback; F3 Zero Trust: microsegmentación por flujo, identidad de servicio, PEP y telemetría. | Mitigar | 1×4 = **4 Bajo** | Compose parseado estáticamente; despliegue y verificación de rutas Docker pendientes. |
 
-## Plan de tratamiento y aceptación
+## Justificación y aceptación
 
-1. Mantener los seis escenarios abiertos hasta validar controles en el entorno acordado.
-2. Verificar despliegue, aislamiento, reglas, acceso al dashboard, permisos y recuperación; registrar evidencia y revisor.
-3. Reevaluar P e I con el dueño de cada activo, incluir exposición real y recalcular riesgo residual.
-4. Solo el dueño con autoridad puede aceptar riesgo residual, con plazo, justificación y controles compensatorios; el equipo estudiantil no acepta riesgo institucional.
-5. Reabrir evaluación ante nueva exposición, cambio de arquitectura, alerta confirmada o incidente.
+Las probabilidades son estimaciones académicas por escenario, no frecuencia observada. Los impactos reflejan el máximo razonable para activos con datos o privilegios críticos; el dueño del activo debe ajustarlos a su contexto. El riesgo residual objetivo supone que controles preventivos y de recuperación se implementan correctamente y pasan pruebas; detección y playbooks mejoran visibilidad/contención, pero no garantizan reducción de probabilidad.
 
-## Seguimiento
+Ningún integrante del equipo acepta riesgos institucionales en nombre de un propietario. La aceptación requiere aprobación de la autoridad competente, justificación, vencimiento, control compensatorio y revisión.
 
-| ID | Métrica/evidencia requerida | Estado | Revisión |
-|---|---|---|---|
-| R-01–R-04 | Activo real, configuración, evidencia de prueba autorizada y controles preventivos | No disponible; escenarios hipotéticos | Después de autorización y validación técnica |
-| R-05 | Revisión de secretos/datos y procedimiento de sanitización | Política documentada; verificación por registrar | Antes de cada entrega |
-| R-06 | Inspección de redes/rutas y prueba de aislamiento | Compose configurado; ejecución Docker pendiente | Antes de demo |
+## Seguimiento y evidencia
 
-## Referencias de control
+| Riesgo | Evidencia disponible | Verificación pendiente |
+|---|---|---|
+| R-01 a R-04 | Pruebas unitarias de RULE-01–04; playbooks PB-01–04. | Evaluar activos reales solo con autorización; medir eficacia preventiva, cobertura y residual. |
+| R-05 | Revisión documental de minimización y exclusiones de repositorio. | Escaneo/revisión de contenido real y proceso de respuesta a secretos. |
+| R-06 | Configuración Compose con red interna; validación YAML. | Ejecutar en Docker autorizado y confirmar interfaces, rutas y ausencia de egress. |
 
-- [Programa y políticas de seguridad](../01-politicas-iso-nist/README.md)
-- [Arquitectura Zero Trust](../03-arquitectura-zero-trust/README.md)
-- [Matriz de detección y trazabilidad](../../03-blue-team/03-validacion-y-trazabilidad/matriz-trazabilidad.md)
-- [Reporte técnico integrador](../../05-reportes-y-demo/reporte-tecnico.md)
+Referencias: [Programa de Seguridad](../01-politicas-iso-nist/README.md), [arquitectura Zero Trust](../03-arquitectura-zero-trust/README.md), [matriz de detección](../../03-blue-team/03-validacion-y-trazabilidad/matriz-trazabilidad.md) y [reporte técnico](../../05-reportes-y-demo/reporte-tecnico.md).

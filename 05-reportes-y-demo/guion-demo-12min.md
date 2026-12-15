@@ -1,46 +1,45 @@
-# Guion de exposición final — 12 minutos
+# Guion final de exposición — 12 minutos
 
 **ESCOM - IPN · Computer Security · Grupo 6CV1 · Semestre 27/1**  
-**Presentación del cronograma:** 10 dic (año del calendario por confirmar)  
 **Flujo:** Evento sintético → Detección SIEM → Respuesta simulada → Gobierno/Zero Trust
 
-> **Seguridad y exactitud:** no usar Kali ni ejecutar ataques. VULN-01–04 son referencias no confirmadas; la demo solo reinicia emisores de eventos sintéticos. Ejecutar comandos únicamente después de aprobación, comprobación del rango y ensayo. Si Docker no está disponible, presentar capturas/resultados de pruebas reales previamente generados; no inventarlos.
+## Condiciones previas
 
-## Preparación antes de presentar
+- La demo requiere autorización del curso y revisión de que `172.28.0.0/24` no colisiona.
+- No se usa Kali, DVWA ni se ejecutan exploits; VULN-01–04 son casos de detección didácticos.
+- Si Docker no está disponible, presentar únicamente resultados observados de pruebas unitarias. No simular una salida de despliegue.
+- Mantener dashboard en `127.0.0.1:5000`, Syslog sin publicar en host y red sin conexiones adicionales.
 
-- Tener aprobación escrita y demostrar que `172.28.0.0/24` no colisiona.
-- En terminal Linux/WSL2, desde la raíz del repositorio:
+Desde la raíz del repositorio, preparar el entorno:
 
-  ```bash
-  cd 01-entorno-lab/infraestructura
-  docker compose config
-  docker compose up --build -d
-  docker compose ps
-  curl --fail http://127.0.0.1:5000/health
-  ```
+```bash
+cd 01-entorno-lab/infraestructura
+docker compose config
+docker compose up --build -d
+docker compose ps
+curl --fail http://127.0.0.1:5000/health
+```
 
-- Abrir `http://127.0.0.1:5000` en el navegador y confirmar que las alertas tienen etiqueta `SINTÉTICO`.
-- Mantener el dashboard ligado a loopback; no publicar Syslog ni conectar otra red.
-- Tener alternativa documental y salida validada de una ejecución anterior, si disponible.
+Abrir `http://127.0.0.1:5000` y confirmar los servicios antes de continuar. Si falla salud, aislamiento o autorización, detener y usar documentación validada.
 
-## Guion minuto a minuto
+## Presentación minuto a minuto
 
-| Tiempo | Responsable | Demostración / mensaje |
+| Tiempo | Responsable | Desarrollo y acción |
 |---|---|---|
-| 00:00–01:00 | **Cleto Garduño Alexandra Paulette** | Presentar objetivo, equipo y límites autorizados. Aclarar que VULN-01–04 son escenarios de referencia y que no se ejecutan exploits. |
-| 01:00–02:00 | **Cleto** | Mostrar arquitectura y red `lab_net` interna. Ejecutar `docker compose ps` y `curl --fail http://127.0.0.1:5000/health`. Indicar que el dashboard solo se publica en loopback. |
-| 02:00–03:00 | **Cleto** | Mostrar tabla inicial del SIEM en `http://127.0.0.1:5000`; explicar reglas, metadatos y que no se guardan logs completos en alertas. |
-| 03:00–04:00 | **Cárdenas Gómez Christopher** | Explicar los cuatro escenarios sintéticos y su mapeo ATT&CK de referencia. No abrir Kali ni reproducir ataques. |
-| 04:00–05:00 | **Christopher** | Reproducir el caso auth reiniciando solo el emisor: `docker compose restart auth-log-source`. Explicar que vuelve a emitir líneas sintéticas de test, no intenta autenticarse. |
-| 05:00–06:00 | **Christopher** | Reproducir casos web: `docker compose restart web-log-source`. Explicar que son marcadores de log y no peticiones contra DVWA. |
-| 06:00–07:00 | **Cleto** | Mostrar alertas actualizadas: `curl --fail http://127.0.0.1:5000/api/alerts`. Identificar RULE-01 a RULE-04, IPs de escenario, regla y ATT&CK de referencia. |
-| 07:00–08:00 | **Ramirez Gomez Arturo** | Mostrar `docker compose logs --tail=20 siem-collector`. Distinguir evaluación unitaria, correlación sintética y telemetría real. No afirmar MTTD end-to-end. |
-| 08:00–09:00 | **Ramirez** | En el dashboard, presionar **Mitigar (simulado)** sobre una alerta. Confirmar cambio de estado en memoria; aclarar que no bloquea IP ni cambia el host. |
-| 09:00–10:00 | **Lanza Rodríguez Irving** | Presentar matriz P×I, supuestos, objetivos residuales y estado no verificado. Mostrar decisiones Zero Trust: PE, PA, PEP, microsegmentación, MFA/llaves y mínimo privilegio como objetivo. |
-| 10:00–11:00 | **Lanza** | Resumir políticas ISO/IEC 27001:2022 A.5/A.8.2/A.8.15/A.8.20/A.8.28 y NIST CSF 2.0; enfatizar que no equivale a certificación. |
-| 11:00–12:00 | **Equipo** | Presentar próximos pasos, límites, responder preguntas y cerrar con `docker compose down` cuando termine la demostración. |
+| 00:00–01:00 | **Cleto Garduño Alexandra Paulette** | Objetivo, roles y límites: se valida detección sobre eventos sintéticos; no se presenta explotación real. |
+| 01:00–02:00 | **Cleto** | Mostrar arquitectura y red interna. Ejecutar `docker compose ps` y `curl --fail http://127.0.0.1:5000/health`. Explicar el acceso loopback. |
+| 02:00–03:00 | **Cleto** | Mostrar dashboard, campos de alerta, reglas cargadas y que la mitigación del panel solo cambia estado en memoria. |
+| 03:00–04:00 | **Cárdenas Gómez Christopher** | Explicar los casos VULN-01–04 como referencias de escenario y su relación con SIM-01–04/ATT&CK. CVSS no aplica sin vulnerabilidad confirmada. |
+| 04:00–05:00 | **Christopher** | Reproducir el perfil de autenticación con `docker compose restart auth-log-source`. Aclarar que el emisor escribe eventos de prueba; no inicia sesiones SSH. |
+| 05:00–06:00 | **Christopher** | Reproducir el perfil web con `docker compose restart web-log-source`. Aclarar que son registros sintéticos, no requests a DVWA. |
+| 06:00–07:00 | **Cleto** | Consultar `curl --fail http://127.0.0.1:5000/api/alerts`; señalar regla, técnica ATT&CK, IPs indicadas en el evento y playbook asociado. |
+| 07:00–08:00 | **Ramirez Gomez Arturo** | Mostrar `docker compose logs --tail=20 siem-collector`; diferenciar resultado unitario de validación de red y aclarar métricas pendientes. |
+| 08:00–09:00 | **Ramirez** | Pulsar **Mitigar (simulado)** en una fila del panel. Mostrar el nuevo estado; confirmar que no bloquea IP ni cambia configuración del host. |
+| 09:00–10:00 | **Lanza Rodríguez Irving** | Presentar la matriz P×I: inherente y residual objetivo. Explicar que el residual es estimado y requiere validar preventivos. |
+| 10:00–11:00 | **Lanza** | Mostrar Programa de Seguridad, NIST CSF 2.0 e ISO/IEC 27001:2022; explicar PE, PA, PEP, MFA/llaves, WAF y microsegmentación como arquitectura objetivo. |
+| 11:00–12:00 | **Equipo** | Presentar próximos pasos, responder preguntas y detener servicios con `docker compose down`. |
 
-## Comandos seguros incluidos en la demo
+## Comandos de demostración
 
 Ejecutar desde `01-entorno-lab/infraestructura/`:
 
@@ -54,35 +53,30 @@ docker compose logs --tail=20 siem-collector
 docker compose down
 ```
 
-El reinicio solo repite eventos sintéticos configurados en el simulador. **No ejecutar comandos de Kali, escaneo, fuerza bruta, SQLi, shell inversa, escalada ni bloqueo de firewall.** La única acción de contención demostrada es el cambio de estado simulado del dashboard.
+Estos comandos reinician fuentes sintéticas, consultan el colector y cierran el laboratorio. No se ejecutan comandos de Kali, escaneos, fuerza bruta, SQLi, shells, escalada ni bloqueo de firewall.
 
-## Preguntas frecuentes
+## Preguntas del profesor
 
-**¿Se confirmaron las cuatro vulnerabilidades?**  
-No. Son referencias de escenarios; el entorno construido no incluye los objetivos vulnerables y no hay evidencia de explotación. Las puntuaciones CVSS no aplican sin verificación técnica.
+**¿Se comprobaron los cuatro hallazgos?**  
+Se verificaron cuatro reglas con casos sintéticos en pruebas unitarias; no se confirmaron vulnerabilidades en activos.
 
-**¿Por qué no se usa Kali o DVWA?**  
-La demostración valida ingestión, reglas y respuesta con emisores inocuos. No se solicitó ni verificó una autorización específica para desplegar objetivos vulnerables o realizar pruebas ofensivas; la arquitectura actual evita esos servicios.
+**¿Por qué CVSS está como N/A?**  
+CVSS requiere una vulnerabilidad técnica evaluada y contexto del activo; una firma de log o regla SIEM no es una vulnerabilidad.
 
-**¿El evento sintético prueba que ATT&CK detecta un ataque real?**  
-No. Prueba que el prototipo reconoce un marcador de texto; el mapeo ATT&CK es una referencia analítica.
+**¿Cuál fue el MTTD/MTTR?**  
+No se midió end-to-end. No hubo despliegue Docker ni incidente real. El reporte especifica el método para medición futura con timestamps y muestras.
 
-**¿Cuál es el MTTD/MTTR y cuántos falsos positivos hubo?**  
-No están medidos end-to-end. Docker no estaba disponible durante la validación de este workspace y no se conectaron logs reales. Se reportarán solo con timestamps, muestras y resultados revisados.
+**¿Cuántos falsos positivos se detectaron?**  
+Ninguno en los mensajes base probados; esa muestra unitaria es demasiado pequeña para estimar la tasa con logs operacionales.
 
-**¿El botón bloquea la IP o contiene el incidente?**  
-No. Solo marca una alerta como “mitigación simulada” en memoria; ninguna regla de firewall ni host se modifica.
+**¿El botón contiene el incidente?**  
+No. Solo registra “mitigación simulada” en memoria y no cambia firewall, contenedores ni hosts.
 
-**¿Esto es Zero Trust o cumple ISO/NIST?**  
-Es una arquitectura objetivo y una propuesta de políticas mapeada a referencias. No se implementó PE/PA/PEP completo ni se realizó auditoría/certificación.
+**¿Se puede llamar Zero Trust o cumplimiento ISO?**  
+Se presenta una arquitectura objetivo y políticas propuestas; no se implementó PE/PA/PEP completo ni se realizó auditoría o certificación.
 
-## Registro de cierre de la exposición
+## Resultado de cierre
 
-Después de la sesión, anotar fecha/año real, asistentes, aprobación, comandos efectivamente ejecutados, resultados observados, comentarios, incidentes y confirmación de apagado. No completar este registro con resultados estimados.
+La exposición concluye cuando los servicios se detienen y el equipo comunica los límites, resultados medidos y trabajo pendiente. Registrar posteriormente la evidencia real de ejecución y retroalimentación; no completar datos por estimación.
 
-## Material de respaldo
-
-- [Reporte ejecutivo](reporte-ejecutivo.md)
-- [Reporte técnico](reporte-tecnico.md)
-- [Plan Maestro de Respuesta a Incidentes](../03-blue-team/04-respuesta-incidentes/plantilla-playbook.md)
-- [Arquitectura Zero Trust](../04-gobierno-arquitectura/03-arquitectura-zero-trust/README.md)
+Material: [reporte técnico](reporte-tecnico.md), [reporte ejecutivo](reporte-ejecutivo.md), [registro de escenarios](../02-red-team/04-hallazgos/registro-hallazgos.md), [trazabilidad](../03-blue-team/03-validacion-y-trazabilidad/matriz-trazabilidad.md).
