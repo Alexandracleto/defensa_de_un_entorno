@@ -1,0 +1,35 @@
+title: Risky Sudo Command in Host Audit Logs
+id: 71000000-0000-4000-8000-000000000004
+status: test
+description: Detects sudo audit records that combine sudo with selected commands requiring review.
+author: Grupo 6CV1 - Blue Team
+date: 2026/12/14
+logsource:
+  product: linux
+  service: sudo
+detection:
+  selection_sudo:
+    message|contains: "sudo"
+  selection_find:
+    message|contains: "find"
+  selection_interpreter:
+    message|contains:
+      - "/bin/sh"
+      - "/bin/bash"
+      - "/usr/bin/python3"
+      - "/usr/bin/perl"
+  condition: selection_sudo and (selection_find or selection_interpreter)
+level: high
+tags:
+  - attack.privilege_escalation
+  - attack.t1548.003
+falsepositives:
+  - Approved administrative maintenance using sudo and a listed utility.
+  - Automation whose command record includes a listed executable.
+fields:
+  - timestamp
+  - source_ip
+  - user
+  - tty
+  - command
+  - message

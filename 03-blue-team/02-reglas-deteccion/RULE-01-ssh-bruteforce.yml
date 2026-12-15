@@ -1,0 +1,30 @@
+title: Repeated SSH Authentication Failures by Source
+id: 71000000-0000-4000-8000-000000000001
+status: test
+description: Detects repeated SSH authentication failure events grouped by source IP.
+author: Grupo 6CV1 - Blue Team
+date: 2026/12/14
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    message|contains:
+      - "Failed password"
+      - "authentication failure"
+      - "Invalid user"
+  condition: selection | count() by source_ip > 4
+timeframe: 1m
+level: high
+tags:
+  - attack.credential_access
+  - attack.t1110.001
+falsepositives:
+  - Repeated user errors or expired credentials.
+  - Shared NAT or approved authentication tests.
+fields:
+  - timestamp
+  - source_ip
+  - destination_ip
+  - user
+  - message

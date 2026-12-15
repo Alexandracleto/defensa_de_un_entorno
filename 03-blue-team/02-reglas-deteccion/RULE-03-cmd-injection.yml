@@ -1,0 +1,29 @@
+title: Command Injection Indicators in Web Request Logs
+id: 71000000-0000-4000-8000-000000000003
+status: test
+description: Detects shell-related strings in sanitized web request telemetry; it does not establish command execution.
+author: Grupo 6CV1 - Blue Team
+date: 2026/12/14
+logsource:
+  category: webserver
+  product: apache
+detection:
+  selection:
+    request|contains:
+      - "; nc"
+      - "| bash"
+      - "/bin/sh"
+  condition: selection
+level: critical
+tags:
+  - attack.execution
+  - attack.t1059.004
+falsepositives:
+  - Documentation, source-code examples, and approved QA fixtures.
+  - Requests containing literal strings that are not interpreted by a shell.
+fields:
+  - timestamp
+  - source_ip
+  - destination_ip
+  - request
+  - status

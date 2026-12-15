@@ -1,0 +1,28 @@
+title: SQL Injection Signatures in Web Request Logs
+id: 71000000-0000-4000-8000-000000000002
+status: test
+description: Detects simple SQL injection indicators in normalized and sanitized web request logs.
+author: Grupo 6CV1 - Blue Team
+date: 2026/12/14
+logsource:
+  category: webserver
+  product: apache
+detection:
+  selection:
+    request|contains:
+      - "' OR 1=1"
+      - "UNION SELECT"
+  condition: selection
+level: high
+tags:
+  - attack.initial_access
+  - attack.t1190
+falsepositives:
+  - Documentation, QA fixtures, or quoted examples in request data.
+  - Applications that legitimately accept query-language fragments.
+fields:
+  - timestamp
+  - source_ip
+  - destination_ip
+  - request
+  - status
